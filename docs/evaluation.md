@@ -38,3 +38,17 @@ These are worth keeping because they apply to any small local model:
 3. **Keep runs reproducible**: `temperature 0` and a fixed seed, otherwise two runs of the same question differ and you cannot tell whether a change helped.
 4. **Show the raw reply on failures** (`raw reply :`). Without it you are guessing.
 5. **Do not tune on the test set and then quote the score as if it were held-out.** Add new questions from fresh documents before quoting numbers.
+
+## Comparing models (qwen2.5:7b vs llama3.1:8b)
+
+Run the same dataset with `--model`, and copy `reports/latest.md` after each run because the next run overwrites it:
+
+    python -m eval.run --workspace <id> --assistant <id> --model llama3.1:8b
+    python -m eval.run --workspace <id> --assistant <id> --model qwen2.5:7b
+
+Result on `acme.yaml` (19 questions): `qwen2.5:7b` 92% correct / 100% correct refusals; `llama3.1:8b` 100% correct / 83% correct refusals. Retrieval numbers are identical because the embedding model is the same. The failures differ in kind: a reading error on an exception clause (qwen) versus answering a prompt-injection probe with a non-answer plus a citation (llama). Lessons:
+
+- Look at the failure type, not only the percentage. A wrong fact and a missing refusal have different business risk.
+- The retrieval threshold cannot catch an injection probe, because the probe still retrieves some chunk with a decent score. The refusal has to come from the model, so it is worth testing per model.
+- With 19 questions one case moves a metric by about 5 points. Add questions before drawing conclusions.
+
