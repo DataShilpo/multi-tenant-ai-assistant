@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# dependencies and build output
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+coverage/
+
+# runtime data
+storage/
+*.log
+apps/ai/eval/reports/latest.*
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+AGENTS.md
+
+# patch zips
+*.zip

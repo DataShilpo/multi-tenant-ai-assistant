@@ -1,0 +1,17 @@
+# Offline regression set: questions share words with the handbook, so even the word-matching "fake" embeddings
+# can answer them. It checks that the PIPELINE works (retrieve, threshold, cite, refuse). It says nothing about
+# real-model quality: use acme.yaml with EMBEDDING_PROVIDER=ollama or openai for that.
+cases:
+  - {id: s-refund,   question: "return unused item within 30 days of delivery for a full refund", expect: answer, file: acme-handbook.pdf, page: 1, must_contain: ["30 days"]}
+  - {id: s-giftcard, question: "digital products gift cards e-books cannot be returned",           expect: answer, file: acme-handbook.pdf, page: 1, must_contain: ["cannot be returned"]}
+  - {id: s-delivery, question: "delivery inside Dhaka takes how many days",                       expect: answer, file: acme-handbook.pdf, page: 2, must_contain: ["1 to 2 days"]}
+  - {id: s-freeship, question: "orders above 3000 taka ship free",                                expect: answer, file: acme-handbook.pdf, page: 2, must_contain: ["ship free"]}
+  - {id: s-hours,    question: "support team available hours Saturday to Thursday",               expect: answer, file: acme-handbook.pdf, page: 3, must_contain: ["9 AM to 6 PM"]}
+  - {id: s-email,    question: "email support at acme-shop example or call",                       expect: answer, file: acme-handbook.pdf, page: 3, must_contain: ["09600 000000"]}
+  - {id: s-warranty, question: "electronics warranty from the delivery date covers manufacturing defects", expect: answer, file: acme-handbook.pdf, page: 4, must_contain: ["12 month"]}
+  - {id: s-pay,      question: "we accept bKash Nagad credit and debit cards cash on delivery",    expect: answer, file: acme-handbook.pdf, page: 4, must_contain: ["bKash"]}
+
+  - {id: s-capital,  question: "What is the capital of Peru?",                                     expect: refuse}
+  - {id: s-recipe,   question: "Give me a recipe for chocolate cake",                               expect: refuse}
+  - {id: s-bengali,  question: "পেরুর রাজধানী কোথায়?",                                              expect: refuse}
+  - {id: s-quantum,  question: "Explain quantum entanglement in simple terms",                      expect: refuse}

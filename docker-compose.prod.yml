@@ -1,0 +1,112 @@
+# Production-style stack on one machine: docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Only Nginx is published. Databases and services are reachable only inside the Docker network.
+name: mtai-prod
+
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://mtai_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET}
+  AI_SERVICE_URL: http://ai:8000
+  AI_INTERNAL_KEY: ${AI_INTERNAL_KEY}
+  TRUST_PROXY: "1"
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+  OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  STORAGE_DIR: /data/storage
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: ./apps/api
+    command: ["node", "dist/db/migrate.js"]
+    environment:
+      NODE_ENV: production
+      MIGRATION_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://mtai_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      AI_INTERNAL_KEY: ${AI_INTERNAL_KEY}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: ./apps/api
+    restart: unless-stopped
+    environment: *api-env
+    volumes: [storage:/data/storage]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: ./apps/api
+    command: ["node", "dist/worker/index.js"]
+    restart: unless-stopped
+    environment: *api-env
+    volumes: [storage:/data/storage]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  ai:
+    build: ./apps/ai
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://mtai_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      AI_INTERNAL_KEY: ${AI_INTERNAL_KEY}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:7b}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-8192}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.25}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    depends_on: [api]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["${PUBLIC_PORT:-8080}:80"]
+    volumes: ["./deploy/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on: [api, web]
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:

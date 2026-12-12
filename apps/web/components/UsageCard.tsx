@@ -1,0 +1,51 @@
+export interface Usage {
+  plan: string;
+  month: { queries: number; tokens: number };
+  limits: { queries: number; tokens: number };
+  daily: { day: string; queries: number; answered: number; tokens: number }[];
+}
+
+const pct = (used: number, limit: number) => Math.min(100, limit ? Math.round((used / limit) * 100) : 0);
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+function Meter({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const p = pct(used, limit);
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="row between">
+        <strong>{label}</strong>
+        <span className="muted small">{fmt(used)} of {fmt(limit)} ({p}%)</span>
+      </div>
+      <div className={`bar${p >= 90 ? " hot" : ""}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
+        <i style={{ width: `${p}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export function UsageCard({ usage }: { usage: Usage }) {
+  const max = Math.max(1, ...usage.daily.map((d) => d.queries));
+  const answered = usage.daily.reduce((s, d) => s + d.answered, 0);
+  const total = usage.daily.reduce((s, d) => s + d.queries, 0);
+  return (
+    <section className="card stack" aria-label="Usage this month">
+      <h2>Usage this month</h2>
+      <div className="grid2">
+        <Meter label="Questions" used={usage.month.queries} limit={usage.limits.queries} />
+        <Meter label="Tokens" used={usage.month.tokens} limit={usage.limits.tokens} />
+      </div>
+      {usage.month.queries >= usage.limits.queries && <p className="error">The question limit of the {usage.plan} plan is used up. Visitors will see the assistant as unavailable until next month.</p>}
+      <div>
+        <div className="row between small muted">
+          <span>Questions per day, last 30 days</span>
+          <span>{total ? `${Math.round((answered / total) * 100)}% answered from the documents` : "No questions yet"}</span>
+        </div>
+        <div className="spark" role="img" aria-label={`Questions per day over the last ${usage.daily.length} days with data`}>
+          {usage.daily.map((d) => (
+            <i key={d.day} title={`${d.day}: ${d.queries} questions`} style={{ height: `${Math.max(4, (d.queries / max) * 100)}%` }} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
