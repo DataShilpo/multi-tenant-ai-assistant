@@ -23,4 +23,4 @@ Models: install [Ollama](https://ollama.com) on the host and run `ollama pull no
 
 ## What was and was not tested
 
-See the Verification section of the README. The Docker images and `docker-compose.prod.yml` were written but could not be built in the authoring environment (no Docker); the Nginx config, the production build of each app and the Node start command were run for real.
+The Docker images and `docker-compose.prod.yml` were built and run on a Windows machine with Docker Desktop: sign up, upload a PDF, ingestion by the worker, a streamed and cited answer through Nginx on port 8080 (Ollama on the host). That first run found two bugs, now fixed: the AI service crashed when it could not find a repository `.env` inside the image, and the worker reported `unhealthy` because it inherited the API's HTTP health check. Not yet run: the GitHub Actions workflow, TLS, and any load beyond a single user.

@@ -72,6 +72,8 @@ services:
     command: ["node", "dist/worker/index.js"]
     restart: unless-stopped
     environment: *api-env
+    healthcheck:
+      disable: true   # the worker serves no HTTP; the image's /health check belongs to the API only
     volumes: [storage:/data/storage]
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:

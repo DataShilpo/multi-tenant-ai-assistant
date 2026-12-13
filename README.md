@@ -134,7 +134,8 @@ See [.env.example](.env.example). Real secrets are never committed.
 | API, worker, AI service, quotas, rate limits, widget | automated tests plus a manual end-to-end run with the fake model |
 | Dashboard | typecheck, production build, and a real-browser run (Playwright): sign up, workspace, assistant, upload, ask, citation, refusal, embed snippet |
 | Nginx config | syntax-checked and run in front of the real API: streaming, 413 on oversized upload, `/api` routing |
-| Docker images, `docker-compose.prod.yml`, GitHub Actions workflow | **written but not run** (no Docker in the authoring environment); first run on your machine may need small fixes |
+| Docker images, `docker-compose.prod.yml` | Built and run on the author's Windows machine with Docker Desktop: upload a PDF, wait for ingestion, ask a question, get a cited answer through Nginx on port 8080. The first run found two real bugs (the AI service crashed because it looked for a `.env` that does not exist in the image, and the worker showed `unhealthy` because of a check meant for the API); both are fixed |
+| GitHub Actions workflow | **written but not run yet**; the first run on GitHub may need small fixes |
 | Real models | Ollama (`qwen2.5:7b` + `nomic-embed-text`) run end to end and evaluated on the author's machine (see Results). OpenAI path: request shapes unit-tested against mocked servers, **not run live** |
 
 

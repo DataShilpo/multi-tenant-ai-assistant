@@ -1,6 +1,6 @@
 import os
 
-from app.envfile import load_env_file
+from app.envfile import default_env_path, load_env_file
 
 
 def test_reads_values_without_overriding_the_environment(tmp_path, monkeypatch):
@@ -19,3 +19,9 @@ def test_reads_values_without_overriding_the_environment(tmp_path, monkeypatch):
 
 def test_missing_file_is_fine(tmp_path):
     load_env_file(tmp_path / "nope.env")
+
+
+def test_no_env_path_when_code_is_not_inside_a_checkout():
+    # the Docker image runs the code from /srv/app: only three parents, so there is no repository .env to look for
+    assert default_env_path("/srv/app/envfile.py") is None
+    assert default_env_path("/a/b/c/d/app/envfile.py") is not None
