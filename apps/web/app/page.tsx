@@ -49,41 +49,59 @@ export default function Home() {
 
   return (
     <Shell>
-      <div>
-        <h1>Your workspaces</h1>
-        <p className="muted">A workspace is one company or team. Its assistants and documents are private to its members.</p>
-      </div>
+      <header className="page-head">
+        <h1>Workspaces</h1>
+        <p className="muted">One workspace per company or team. Its assistants and documents are private to its members.</p>
+      </header>
       <ErrorNote error={error} />
-      <section className="card stack" aria-label="Workspaces">
-        {list === null ? (
-          <p className="muted">Loading…</p>
-        ) : list.length === 0 ? (
-          <p className="muted">You have no workspace yet. Create the first one below.</p>
-        ) : (
-          <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {list.map((w) => (
-              <li key={w.id} className="row between">
-                <Link href={`/w/${w.id}`}><strong>{w.name}</strong></Link>
-                <span className="badge">{w.role}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <form className="card row" onSubmit={create}>
-        <label style={{ flex: 1, minWidth: 220 }}>
-          New workspace
-          <input name="name" maxLength={100} required placeholder="e.g. Acme Shop" />
-        </label>
-        <button className="btn" style={{ alignSelf: "end" }}>Create</button>
-      </form>
-      <form className="card row" onSubmit={accept}>
-        <label style={{ flex: 1, minWidth: 220 }}>
-          Join with an invitation code
-          <input name="token" required minLength={20} autoComplete="off" placeholder="Paste the code you received" />
-        </label>
-        <button className="btn ghost" style={{ alignSelf: "end" }}>Join</button>
-      </form>
+      <div className="dash">
+        <section className="panel" aria-label="Your workspaces">
+          <div className="panel-head">
+            <h2>Your workspaces</h2>
+            <span className="small muted">{list ? list.length : ""}</span>
+          </div>
+          {list === null ? (
+            <p className="empty">Loading…</p>
+          ) : list.length === 0 ? (
+            <p className="empty">You have no workspace yet. Create your first one on the right.</p>
+          ) : (
+            <ul className="rows">
+              {list.map((w) => (
+                <li key={w.id}>
+                  <Link href={`/w/${w.id}`} className="rowlink">
+                    <span className="tile" aria-hidden="true">{w.name.slice(0, 1).toUpperCase()}</span>
+                    <strong>{w.name}</strong>
+                    <span className="badge">{w.role}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <div className="dash-col">
+          <form className="panel" onSubmit={create} aria-label="New workspace">
+            <div className="panel-head"><h2>New workspace</h2></div>
+            <div className="panel-body stack">
+              <label>
+                Name
+                <input name="name" maxLength={100} required placeholder="e.g. Acme Shop" />
+              </label>
+              <div><button className="btn">Create workspace</button></div>
+            </div>
+          </form>
+          <form className="panel" onSubmit={accept} aria-label="Join with an invitation code">
+            <div className="panel-head"><h2>Join a team</h2></div>
+            <div className="panel-body stack">
+              <label>
+                Invitation code
+                <input name="token" required minLength={20} autoComplete="off" placeholder="Paste the code you received" />
+              </label>
+              <div><button className="btn ghost">Join</button></div>
+            </div>
+          </form>
+        </div>
+      </div>
     </Shell>
   );
 }

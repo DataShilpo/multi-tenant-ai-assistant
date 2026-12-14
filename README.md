@@ -63,7 +63,15 @@ The models fail in opposite ways. `qwen2.5:7b` misread one sentence with an exce
 
 ## Screens
 
-Add screenshots to `docs/img/` (login, documents, playground with citations, usage, widget on a page) and link them here.
+Every page fits one screen on a laptop. The assistant page is a workbench: documents on the left, the conversation in the middle, settings and the embed code on the right. Clicking a number in an answer opens the passage it came from, highlighted, and marks its document in the list. Below 860 px wide the three panes become tabs.
+
+![Sign in](docs/img/sign-in.png)
+
+![Assistant workbench, light theme](docs/img/assistant-workbench.png)
+
+![Assistant workbench, dark theme](docs/img/assistant-workbench-dark.png)
+
+![Workspace overview](docs/img/workspace.png)
 
 ## Repository layout
 

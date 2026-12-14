@@ -5,10 +5,14 @@ import { AssistantSettings, type Assistant } from "@/components/AssistantSetting
 import { Documents } from "@/components/Documents";
 import { Playground } from "@/components/Playground";
 import { ErrorNote, Shell } from "@/components/Shell";
+import type { Usage } from "@/components/UsageCard";
 import { api } from "@/lib/api";
+import { friendlyError } from "@/lib/friendly";
+import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 
-type Tab = "documents" | "playground" | "settings";
+/** On wide screens all three panes show at once; on narrow ones the tabs pick one. */
+type Tab = "documents" | "chat" | "settings";
 
 export default function AssistantPage() {
   const { id, aid } = useParams<{ id: string; aid: string }>();
@@ -16,7 +20,9 @@ export default function AssistantPage() {
   const [assistant, setAssistant] = useState<Assistant | null>(null);
   const [role, setRole] = useState<string>("member");
   const [workspaceName, setWorkspaceName] = useState("…");
-  const [tab, setTab] = useState<Tab>("documents");
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [tab, setTab] = useState<Tab>("chat");
+  const [focusDoc, setFocusDoc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,29 +33,34 @@ export default function AssistantPage() {
         setRole(w.workspace.role);
         setWorkspaceName(w.workspace.name);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(friendlyError(e)));
+    // the usage meters are a convenience: the page works without them
+    api<Usage>(`/workspaces/${id}/usage`).then(setUsage).catch(() => setUsage(null));
   }, [user, id, aid]);
 
   const canEdit = role === "owner" || role === "admin";
-  const tabs: [Tab, string][] = [["documents", "Documents"], ["playground", "Try it"], ["settings", "Settings & embed"]];
+  const tabs: [Tab, string][] = [["documents", "Documents"], ["chat", "Conversation"], ["settings", "Assistant"]];
 
   return (
-    <Shell crumbs={[{ href: `/w/${id}`, label: workspaceName }, { label: assistant?.name ?? "…" }]}>
-      <h1>{assistant?.name ?? "Assistant"}</h1>
-      <ErrorNote error={error} />
+    <Shell bare crumbs={[{ href: `/w/${id}`, label: workspaceName }, { label: assistant?.name ?? "…" }]}>
+      <h1 className="sr-only">{assistant?.name ?? "Assistant"}</h1>
+      {error && (
+        <div className="banner">
+          <ErrorNote error={error} />
+          <p className="small"><Link href="/">Go to your workspaces</Link></p>
+        </div>
+      )}
       {assistant && (
         <>
-          <div className="tabs" role="tablist" aria-label="Assistant sections">
+          <div className="seg" role="tablist" aria-label="Assistant sections">
             {tabs.map(([key, label]) => (
-              <button key={key} role="tab" id={`tab-${key}`} aria-selected={tab === key} aria-controls={`panel-${key}`} className="tab" onClick={() => setTab(key)}>
-                {label}
-              </button>
+              <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>
             ))}
           </div>
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="stack">
-            {tab === "documents" && <Documents workspaceId={id} assistantId={aid} canEdit={canEdit} />}
-            {tab === "playground" && <Playground workspaceId={id} assistantId={aid} />}
-            {tab === "settings" && <AssistantSettings workspaceId={id} assistant={assistant} canEdit={canEdit} onChange={setAssistant} />}
+          <div className="workbench">
+            <Documents workspaceId={id} assistantId={aid} canEdit={canEdit} focusId={focusDoc} active={tab === "documents"} />
+            <Playground workspaceId={id} assistantId={aid} onFocusDoc={setFocusDoc} active={tab === "chat"} />
+            <AssistantSettings workspaceId={id} assistant={assistant} canEdit={canEdit} onChange={setAssistant} usage={usage} active={tab === "settings"} />
           </div>
         </>
       )}

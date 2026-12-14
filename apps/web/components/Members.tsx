@@ -29,17 +29,28 @@ export function Members({ workspaceId, myRole }: { workspaceId: string; myRole: 
   }
 
   return (
-    <section className="card stack" aria-label="Members">
-      <h2>Members</h2>
-      <table>
-        <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
-        <tbody>{members.map((m) => (<tr key={m.userId}><td>{m.name || "—"}</td><td>{m.email}</td><td><span className="badge">{m.role}</span></td></tr>))}</tbody>
-      </table>
-      <ErrorNote error={error} />
+    <section className="panel" aria-label="Members">
+      <div className="panel-head">
+        <h2>Members</h2>
+        <span className="small muted">{members.length}</span>
+      </div>
+      <ul className="rows">
+        {members.map((m) => (
+          <li key={m.userId} className="member">
+            <span className="tile" aria-hidden="true">{(m.name || m.email).slice(0, 1).toUpperCase()}</span>
+            <span className="member-who">
+              <strong>{m.name || m.email}</strong>
+              {m.name && <span className="muted small">{m.email}</span>}
+            </span>
+            <span className="badge">{m.role}</span>
+          </li>
+        ))}
+      </ul>
+      {error && <div className="panel-body"><ErrorNote error={error} /></div>}
       {canInvite && (
-        <form className="row" onSubmit={invite}>
-          <input name="email" type="email" required placeholder="teammate@company.com" aria-label="Email to invite" style={{ flex: 1, minWidth: 200 }} />
-          <select name="role" aria-label="Role" style={{ width: "auto" }} defaultValue="member">
+        <form className="panel-foot wrap" onSubmit={invite}>
+          <input name="email" type="email" required placeholder="teammate@company.com" aria-label="Email to invite" />
+          <select name="role" aria-label="Role" defaultValue="member">
             <option value="member">member</option>
             {myRole === "owner" && <option value="admin">admin</option>}
           </select>
@@ -47,8 +58,8 @@ export function Members({ workspaceId, myRole }: { workspaceId: string; myRole: 
         </form>
       )}
       {token && (
-        <div className="stack" role="status">
-          <p className="small">Email delivery is not set up yet. Send this one-time code to <strong>{token.email}</strong>; they enter it after signing in with that email. It will not be shown again.</p>
+        <div className="panel-body stack" role="status">
+          <p className="small" style={{ margin: 0 }}>Email delivery is not set up yet. Send this one-time code to <strong>{token.email}</strong>; they enter it after signing in with that email. It will not be shown again.</p>
           <pre className="code">{token.value}</pre>
         </div>
       )}

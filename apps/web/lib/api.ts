@@ -55,7 +55,8 @@ export async function parseError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, e?.code ?? "error", e?.message ?? `Request failed (${res.status})`, e?.details);
 }
 
-export async function api<T = any>(path: string, init: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {
+/** `timeoutMs` gives up on a request the server never answers (for example the API is up but its database is down). */
+export async function api<T = any>(path: string, init: { method?: string; body?: unknown; form?: FormData; timeoutMs?: number } = {}): Promise<T> {
   const token = tokenStore.get();
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -66,10 +67,16 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
     body = JSON.stringify(init.body);
   }
   let res: Response;
+  const controller = new AbortController();
+  const timer = init.timeoutMs ? setTimeout(() => controller.abort(), init.timeoutMs) : undefined;
   try {
-    res = await fetch(API_URL + path, { method: init.method ?? "GET", headers, body });
+    res = await fetch(API_URL + path, { method: init.method ?? "GET", headers, body, signal: controller.signal });
   } catch {
-    throw new ApiError(0, "network", "Cannot reach the server. Check that the API is running.");
+    throw controller.signal.aborted
+      ? new ApiError(0, "timeout", "The server did not answer. Check that the API is running and that Postgres and Redis are up.")
+      : new ApiError(0, "network", "Cannot reach the server. Check that the API is running.");
+  } finally {
+    clearTimeout(timer);
   }
   if (res.status === 401 && token) onUnauthorized();
   if (!res.ok) throw await parseError(res);

@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ErrorNote, Shell } from "@/components/Shell";
 import { Members } from "@/components/Members";
 import { UsageCard, type Usage } from "@/components/UsageCard";
-import { ApiError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { friendlyError } from "@/lib/friendly";
 import { useAuth } from "@/lib/auth";
 
 interface Workspace { id: string; name: string; plan: string; role: "owner" | "admin" | "member" }
@@ -30,7 +31,7 @@ export default function WorkspacePage() {
       setAssistants(a.assistants);
       setUsage(u);
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 404 ? "Workspace not found." : (e as Error).message);
+      setError(friendlyError(e));
     }
   }, [id]);
 
@@ -56,38 +57,56 @@ export default function WorkspacePage() {
 
   return (
     <Shell crumbs={[{ label: ws?.name ?? "…" }]}>
-      <div>
+      <header className="page-head row between">
         <h1>{ws?.name ?? "Workspace"}</h1>
-        <p className="muted">{ws ? `Plan: ${ws.plan} · your role: ${ws.role}` : " "}</p>
+        {ws && (
+          <p className="row" style={{ margin: 0 }}>
+            <span className="badge">{ws.plan} plan</span>
+            <span className="badge">you are {ws.role}</span>
+          </p>
+        )}
+      </header>
+      {error && (
+        <>
+          <ErrorNote error={error} />
+          <p className="small"><Link href="/">Go to your workspaces</Link></p>
+        </>
+      )}
+      <div className="dash">
+        <div className="dash-col">
+          {usage && <UsageCard usage={usage} />}
+          <section className="panel" aria-label="Assistants">
+            <div className="panel-head">
+              <h2>Assistants</h2>
+              <span className="small muted">{assistants?.length ?? ""}</span>
+            </div>
+            {assistants === null ? (
+              <p className="empty">Loading…</p>
+            ) : assistants.length === 0 ? (
+              <p className="empty">No assistants yet.{canEdit ? " Create one below, then upload a PDF." : ""}</p>
+            ) : (
+              <ul className="rows">
+                {assistants.map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/w/${id}/a/${a.id}`} className="rowlink">
+                      <span className="tile" aria-hidden="true">{a.name.slice(0, 1).toUpperCase()}</span>
+                      <strong>{a.name}</strong>
+                      <span className="muted small">{a.allowedOrigins.length} website{a.allowedOrigins.length === 1 ? "" : "s"} allowed</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canEdit && (
+              <form className="panel-foot" onSubmit={create}>
+                <input name="name" maxLength={100} required placeholder="New assistant name" aria-label="New assistant name" />
+                <button className="btn">Create</button>
+              </form>
+            )}
+          </section>
+        </div>
+        <div className="dash-col">{ws && <Members workspaceId={id} myRole={ws.role} />}</div>
       </div>
-      <ErrorNote error={error} />
-      {usage && <UsageCard usage={usage} />}
-
-      <section className="card stack" aria-label="Assistants">
-        <h2>Assistants</h2>
-        {assistants === null ? (
-          <p className="muted">Loading…</p>
-        ) : assistants.length === 0 ? (
-          <p className="muted">No assistants yet.{canEdit ? " Create one below, then upload a PDF." : ""}</p>
-        ) : (
-          <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {assistants.map((a) => (
-              <li key={a.id} className="row between">
-                <Link href={`/w/${id}/a/${a.id}`}><strong>{a.name}</strong></Link>
-                <span className="muted small">{a.allowedOrigins.length} website{a.allowedOrigins.length === 1 ? "" : "s"} allowed</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {canEdit && (
-          <form className="row" onSubmit={create}>
-            <input name="name" maxLength={100} required placeholder="New assistant name" aria-label="New assistant name" style={{ flex: 1, minWidth: 200 }} />
-            <button className="btn">Create assistant</button>
-          </form>
-        )}
-      </section>
-
-      {ws && <Members workspaceId={id} myRole={ws.role} />}
     </Shell>
   );
 }
